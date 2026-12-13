@@ -9,7 +9,7 @@ import Gryphline from "../layouts/Gryphline.astro";
     <p class="gl-lede">
       Whole stack sits in one Terraform state. Site, CDN, DNS, cert, contact form, log
       retention — one <code>apply</code> covers all of it. Push to <code>main</code>, plan runs,
-      apply runs. Cross-region failover, hourly Puppeteer canaries, and Athena over the access
+      apply runs. Cross-region failover, daily Puppeteer canaries, and Athena over the access
       logs are all part of the same apply.
     </p>
 
@@ -57,7 +57,7 @@ GET *   │                             │  POST /contact
 
   observability plane
   ────────────────────
-  synthetics canary ─ 3 endpoints, hourly, us-west-2 ─▶ cloudwatch alarms
+  synthetics canary ─ 3 endpoints, daily, us-west-2  ─▶ cloudwatch alarms
   x-ray tracing     ─ lambda + api gw + digest lambda ─▶ trace map
   eventbridge sched ─ nightly 03:00 utc               ─▶ digest lambda
      digest lambda  ─ synthetics + athena
@@ -79,7 +79,7 @@ GET *   │                             │  POST /contact
           <tr><td><code>ses</code></td><td>Sends contact submissions to the owner inbox.</td><td>Policy condition on <code>ses:FromAddress</code> prevents impersonation.</td></tr>
           <tr><td><code>dynamodb</code></td><td>Audit log of every submission + Terraform state lock.</td><td>Pay-per-request + PITR + encryption at rest.</td></tr>
           <tr><td><code>athena + glue</code></td><td>Serverless analytics over CloudFront logs.</td><td>Workgroup capped at 1 GB scanned per query. Saved queries as Terraform resources.</td></tr>
-          <tr><td><code>synthetics</code></td><td>Puppeteer-based canary hitting 3 pages hourly.</td><td>Screenshots + timing + alarm on <code>SuccessPercent &lt; 100</code>.</td></tr>
+          <tr><td><code>synthetics</code></td><td>Puppeteer-based canary hitting 3 pages once a day.</td><td>Screenshots + timing + alarm on <code>SuccessPercent &lt; 100</code>.</td></tr>
           <tr><td><code>x-ray</code></td><td>Distributed tracing across Lambda + API GW.</td><td>Invaluable when the contact form breaks — the request path is right there in the trace map.</td></tr>
           <tr><td><code>eventbridge sched</code></td><td>Nightly cron for the digest Lambda.</td><td>Replaces CloudWatch Events. Cleaner IAM model.</td></tr>
           <tr><td><code>cloudwatch logs</code></td><td>Lambda + HTTP API access logs.</td><td>30-day retention on every group so nothing quietly creeps up.</td></tr>

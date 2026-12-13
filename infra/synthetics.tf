@@ -1,4 +1,4 @@
-# CloudWatch Synthetics canary — probes 3 pages hourly from us-west-2 and
+# CloudWatch Synthetics canary — probes 3 pages once a day from us-west-2 and
 # verifies each returns 200 with the expected marker string. Failure fires
 # a CloudWatch alarm → SNS topic (shared with cost alerts).
 
@@ -99,8 +99,11 @@ resource "aws_synthetics_canary" "portfolio" {
   zip_file             = data.archive_file.canary_zip.output_path
   start_canary         = true
 
+  # Once a day, 30 min before the 03:00 UTC digest, so /status shows a fresh
+  # run. Hourly ran past the 100-runs/month free tier and published metrics
+  # every hour (~$2/month for a static site); daily stays near $0.
   schedule {
-    expression          = "rate(1 hour)"
+    expression          = "cron(30 2 * * ? *)"
     duration_in_seconds = 0
   }
 
@@ -114,20 +117,21 @@ resource "aws_synthetics_canary" "portfolio" {
   failure_retention_period = 30
 }
 
-# Period matches the hourly schedule. With a shorter period most windows
-# have no datapoint, and "breaching" turns each empty window into an
-# ALARM/OK flap (and an email each way).
+# One run a day, so a one-day period, and missing data keeps the last state.
+# With "breaching", every window without a run would flip the alarm
+# ALARM/OK (and send an email each way); now it changes only when a run
+# passes or fails.
 resource "aws_cloudwatch_metric_alarm" "canary_failed" {
   alarm_name          = "${replace(var.domain, ".", "-")}-canary-failed"
-  alarm_description   = "showcase.dram-soc.org canary has failed at least once in the last hour"
+  alarm_description   = "showcase.dram-soc.org canary failed its latest daily run"
   comparison_operator = "LessThanThreshold"
   evaluation_periods  = 1
   metric_name         = "SuccessPercent"
   namespace           = "CloudWatchSynthetics"
-  period              = 3600
+  period              = 86400
   statistic           = "Average"
   threshold           = 100
-  treat_missing_data  = "breaching"
+  treat_missing_data  = "missing"
 
   dimensions = {
     CanaryName = aws_synthetics_canary.portfolio.name

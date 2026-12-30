@@ -1,11 +1,13 @@
-# showcase.dram-soc.org
+# Tokyo Zero
 
-Personal portfolio. Design case study (Tokyo Zero merch line) paired with the
-serverless AWS stack the site runs on.
+I founded and ran Tokyo Zero, an anime merchandise brand, from 2022 to 2026. This repo has its Astro website and the Terraform that runs it on AWS.
 
-Live at [showcase.dram-soc.org](https://showcase.dram-soc.org). The design
-writeup is at [/process](https://showcase.dram-soc.org/process); the infra
-walkthrough is at [/architecture](https://showcase.dram-soc.org/architecture).
+**Live:** [desiramirez.com/tokyo-zero](https://desiramirez.com/tokyo-zero/) · [Design process](https://desiramirez.com/tokyo-zero/process) · [Architecture](https://desiramirez.com/tokyo-zero/architecture)
+
+- Static Astro site in a private S3 bucket behind CloudFront
+- Automatic failover to a second bucket in another region
+- Contact form on API Gateway and Lambda, with uptime checks and cost alerts
+- Releases through GitHub Actions, with no stored AWS keys
 
 ## Layout
 
@@ -43,12 +45,11 @@ cp .env.example .env
 
 ## Deploying
 
-Push to `main`. Path filters mean site changes and infra changes deploy
-independently.
+Push to `main`. Site and infrastructure changes deploy separately.
 
-- **Site changes** (`site/**`) — GitHub Actions runs `astro build`, syncs
+- **Site changes** (`site/**`): GitHub Actions runs `astro build`, syncs
   `dist/` to the primary + DR buckets, then invalidates CloudFront.
-- **Infra changes** (`infra/**`) — PRs get a `terraform plan`; merges to
+- **Infra changes** (`infra/**`): PRs get a `terraform plan`; merges to
   `main` run `terraform apply`.
 
 Both workflows use AWS OIDC federation. There are no long-lived AWS keys

@@ -54,7 +54,7 @@ resource "aws_iam_role_policy" "contact_ddb" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = ["dynamodb:PutItem"]
+      Action   = ["dynamodb:PutItem", "dynamodb:UpdateItem"]
       Resource = aws_dynamodb_table.messages.arn
     }]
   })
@@ -101,6 +101,12 @@ resource "aws_dynamodb_table" "messages" {
     type = "S"
   }
 
+  # Only the flood-limit counters set expiresAt; messages are kept.
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+
   point_in_time_recovery {
     enabled = true
   }
@@ -129,8 +135,8 @@ resource "aws_apigatewayv2_stage" "contact" {
   auto_deploy = true
 
   default_route_settings {
-    throttling_burst_limit   = 20
-    throttling_rate_limit    = 10
+    throttling_burst_limit   = 5
+    throttling_rate_limit    = 2
     detailed_metrics_enabled = true
   }
 
